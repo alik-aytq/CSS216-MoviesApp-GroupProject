@@ -6,6 +6,7 @@ sealed interface ApiStatus {
     data object Loading : ApiStatus
     data object Success : ApiStatus
     data object Empty : ApiStatus
+    data object Offline : ApiStatus
     data class Error(
         val message: String
     ) : ApiStatus

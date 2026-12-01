@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import com.example.moviesapp.data.local.toMovieEntity
 import com.example.moviesapp.data.local.MovieWatchRepository
 import kotlinx.coroutines.flow.map
+import com.example.moviesapp.data.local.toUiModel
 
 class MoviesViewModel(
     application: Application
@@ -77,6 +78,16 @@ class MoviesViewModel(
 
     init {
         viewModelScope.launch {
+            database.movieDao().observeAll().collect { cached ->
+                _uiState.update { current ->
+                    current.copy(
+                        movies = cached.map { it.toUiModel() }
+                    )
+                }
+            }
+        }
+
+        viewModelScope.launch {
             local.saved.collect { saved ->
                 _uiState.update {
                     it.copy(
@@ -120,11 +131,15 @@ class MoviesViewModel(
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (error: Exception) {
-                _uiState.update {
-                    it.copy(
-                        status = ApiStatus.Error(
-                            error.localizedMessage ?: "Network error"
-                        )
+                _uiState.update { current ->
+                    current.copy(
+                        status = if (current.movies.isNotEmpty()) {
+                            ApiStatus.Offline
+                        } else {
+                            ApiStatus.Error(
+                                error.localizedMessage ?: "Network error"
+                            )
+                        }
                     )
                 }
             }

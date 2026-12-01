@@ -148,7 +148,21 @@ fun HomeScreen(
                 )
             }
 
-            ApiStatus.Success -> {
+            ApiStatus.Success, ApiStatus.Offline -> {
+
+                if (apiStatus == ApiStatus.Offline) {
+                    Text(
+                        text = "Offline mode — showing saved movies",
+                        color = MaterialTheme.colorScheme.tertiary
+                    )
+
+                    Button(onClick = onRetry) {
+                        Text("Try Again")
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
                 Text(
                     text = "Movies (${displayMovies.size})",
                     style = MaterialTheme.typography.titleLarge
