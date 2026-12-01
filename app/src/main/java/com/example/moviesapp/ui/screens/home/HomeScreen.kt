@@ -34,6 +34,7 @@ fun HomeScreen(
     favoriteIds: Set<String>,
     searchText: String,
     onSearchTextChange: (String) -> Unit,
+    searchLoading: Boolean,
     onMovieClick: (String) -> Unit,
     onFavoriteClick: (String) -> Unit,
     sortByRating: Boolean,
@@ -78,6 +79,16 @@ fun HomeScreen(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
+
+        if (searchLoading) {
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = "Searching TMDB...",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
 
         Spacer(modifier = Modifier.height(12.dp))
 

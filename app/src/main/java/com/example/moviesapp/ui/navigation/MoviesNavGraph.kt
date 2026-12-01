@@ -45,7 +45,10 @@ fun MoviesNavGraph(
     onNoteSave: (String, String) -> Unit,
     filteredMovies: List<MovieUiModel>,
     searchText: String,
-    onSearchTextChange: (String) -> Unit
+    onSearchTextChange: (String) -> Unit,
+    movieDetails: Map<String, MovieUiModel>,
+    onDetailsRequested: (String) -> Unit,
+    searchLoading: Boolean
 ) {
     val navController = rememberNavController()
 
@@ -105,7 +108,10 @@ fun MoviesNavGraph(
                     favoriteIds = favoriteIds,
                     searchText = searchText,
                     onSearchTextChange = onSearchTextChange,
+                    searchLoading = searchLoading,
                     onMovieClick = { movieId ->
+                        onDetailsRequested(movieId)
+
                         navController.navigate(
                             "movie/${Uri.encode(movieId)}"
                         )
@@ -122,6 +128,8 @@ fun MoviesNavGraph(
                 FavoritesScreen(
                     movies = savedMovies,
                     onMovieClick = { movieId ->
+                        onDetailsRequested(movieId)
+
                         navController.navigate(
                             "movie/${Uri.encode(movieId)}"
                         )
@@ -140,11 +148,13 @@ fun MoviesNavGraph(
             ) { entry ->
                 val movieId = entry.arguments?.getString("movieId")
 
-                val movie = movies.firstOrNull {
-                    it.id == movieId
-                } ?: savedMovies.firstOrNull {
-                    it.id == movieId
-                }?.toUiModel()
+                val movie = movieId?.let { movieDetails[it] }
+                    ?: movies.firstOrNull {
+                        it.id == movieId
+                    }
+                    ?: savedMovies.firstOrNull {
+                        it.id == movieId
+                    }?.toUiModel()
 
                 MovieDetailsScreen(
                     movie = movie,

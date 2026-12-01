@@ -16,13 +16,19 @@ data class MoviesUiState(
     val movies: List<MovieUiModel> = emptyList(),
     val favoriteIds: Set<String> = emptySet(),
     val searchText: String = "",
+    val searchResults: List<MovieUiModel>? = null,
+    val searchLoading: Boolean = false,
     val status: ApiStatus = ApiStatus.Loading
 ) {
     val filteredMovies: List<MovieUiModel>
-        get() = movies.filter {
-            it.title.contains(
-                searchText.trim(),
-                ignoreCase = true
-            )
+        get() {
+            if (searchText.isBlank()) return movies
+
+            return (searchResults ?: movies).filter {
+                it.title.contains(
+                    searchText.trim(),
+                    ignoreCase = true
+                )
+            }
         }
 }
