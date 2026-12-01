@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.example.moviesapp.data.remote.MovieDetailsDto
 
 class MovieRepositoryTest {
 
@@ -17,6 +18,20 @@ class MovieRepositoryTest {
     ) : TmdbApi {
         override suspend fun popular(page: Int): MoviePage {
             return MoviePage(results = movies)
+        }
+        override suspend fun search(
+            query: String,
+            page: Int
+        ): MoviePage {
+            return MoviePage(results = movies)
+        }
+
+        override suspend fun details(
+            id: String
+        ): MovieDetailsDto {
+            return MovieDetailsDto(
+                id = id.toIntOrNull() ?: 0
+            )
         }
     }
 
