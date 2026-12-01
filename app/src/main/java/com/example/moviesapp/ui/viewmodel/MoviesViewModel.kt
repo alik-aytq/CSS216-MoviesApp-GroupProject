@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.example.moviesapp.data.local.toMovieEntity
 
 class MoviesViewModel(
     application: Application
@@ -27,9 +28,9 @@ class MoviesViewModel(
 
     private val remote = MovieRepository(TmdbClient.api)
 
-    private val local = SavedMovieRepository(
-        MoviesDatabase.get(application).savedMovieDao()
-    )
+    private val database = MoviesDatabase.get(application)
+
+    private val local = SavedMovieRepository(database)
 
     private val preferences = ThemePreferences(application)
 
@@ -86,6 +87,9 @@ class MoviesViewModel(
                 }
 
                 val movies = remote.getMovies()
+                database.movieDao().upsertAll(
+                    movies.map { it.toMovieEntity() }
+                )
 
                 _uiState.update {
                     it.copy(

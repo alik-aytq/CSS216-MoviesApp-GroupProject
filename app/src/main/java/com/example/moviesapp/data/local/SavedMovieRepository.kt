@@ -1,26 +1,28 @@
 package com.example.moviesapp.data.local
 
+import androidx.room.withTransaction
 import com.example.moviesapp.ui.model.MovieUiModel
-import kotlinx.coroutines.flow.Flow
 
 class SavedMovieRepository(
-    private val dao: SavedMovieDao
+    private val database: MoviesDatabase
 ) {
-    val saved: Flow<List<SavedMovie>> = dao.observeAll()
+    private val dao = database.savedMovieDao()
+    private val movieDao = database.movieDao()
+
+    val saved = dao.observeAll()
 
     suspend fun add(movie: MovieUiModel) {
-        dao.insert(
-            SavedMovie(
-                id = movie.id,
-                title = movie.title,
-                year = movie.year,
-                genre = movie.genre,
-                duration = movie.duration,
-                rating = movie.rating,
-                description = movie.description,
-                posterUrl = movie.posterUrl
+        database.withTransaction {
+            movieDao.upsert(movie.toMovieEntity())
+
+            dao.insert(
+                SavedMovieEntity(
+                    movieId = movie.id,
+                    note = "",
+                    savedAt = System.currentTimeMillis()
+                )
             )
-        )
+        }
     }
 
     suspend fun updateNote(id: String, note: String) {
