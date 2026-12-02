@@ -23,6 +23,12 @@ import kotlinx.coroutines.launch
 import com.example.moviesapp.data.local.toMovieEntity
 import com.example.moviesapp.data.local.MovieWatchRepository
 import kotlinx.coroutines.flow.map
+import com.example.moviesapp.data.local.toUiModel
+import com.example.moviesapp.ui.model.MovieUiModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import com.example.moviesapp.data.preferences.SyncPreferences
+import com.example.moviesapp.data.work.MovieSyncScheduler
 
 class MoviesViewModel(
     application: Application
@@ -36,10 +42,27 @@ class MoviesViewModel(
 
     private val preferences = ThemePreferences(application)
 
+    private val syncPreferences = SyncPreferences(application)
+
+    val lastSyncedAt: StateFlow<Long> =
+        syncPreferences.lastSyncedAt.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            0L
+        )
+
     private val _uiState = MutableStateFlow(MoviesUiState())
 
     val uiState: StateFlow<MoviesUiState> =
         _uiState.asStateFlow()
+
+    private val _movieDetails =
+        MutableStateFlow<Map<String, MovieUiModel>>(emptyMap())
+
+    val movieDetails: StateFlow<Map<String, MovieUiModel>> =
+        _movieDetails.asStateFlow()
+
+    private var searchJob: Job? = null
 
     private val watchRepository =
         MovieWatchRepository(database)
@@ -76,6 +99,18 @@ class MoviesViewModel(
         )
 
     init {
+        MovieSyncScheduler.schedule(application)
+
+        viewModelScope.launch {
+            database.movieDao().observeAll().collect { cached ->
+                _uiState.update { current ->
+                    current.copy(
+                        movies = cached.map { it.toUiModel() }
+                    )
+                }
+            }
+        }
+
         viewModelScope.launch {
             local.saved.collect { saved ->
                 _uiState.update {
@@ -120,11 +155,15 @@ class MoviesViewModel(
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (error: Exception) {
-                _uiState.update {
-                    it.copy(
-                        status = ApiStatus.Error(
-                            error.localizedMessage ?: "Network error"
-                        )
+                _uiState.update { current ->
+                    current.copy(
+                        status = if (current.movies.isNotEmpty()) {
+                            ApiStatus.Offline
+                        } else {
+                            ApiStatus.Error(
+                                error.localizedMessage ?: "Network error"
+                            )
+                        }
                     )
                 }
             }
@@ -163,8 +202,76 @@ class MoviesViewModel(
     }
 
     fun updateSearchText(text: String) {
+        searchJob?.cancel()
+
         _uiState.update {
-            it.copy(searchText = text)
+            it.copy(
+                searchText = text,
+                searchResults = null,
+                searchLoading = text.isNotBlank()
+            )
+        }
+
+        if (text.isBlank()) return
+
+        searchJob = viewModelScope.launch {
+            delay(350)
+
+            try {
+                val result = remote.searchMovies(text.trim())
+
+                database.movieDao().upsertAll(
+                    result.map { it.toMovieEntity() }
+                )
+
+                _uiState.update { current ->
+                    if (current.searchText == text) {
+                        current.copy(
+                            searchResults = result,
+                            searchLoading = false
+                        )
+                    } else {
+                        current
+                    }
+                }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (error: Exception) {
+                _uiState.update { current ->
+                    if (current.searchText == text) {
+                        current.copy(
+                            searchResults = null,
+                            searchLoading = false
+                        )
+                    } else {
+                        current
+                    }
+                }
+            }
+        }
+    }
+
+    fun syncNow() {
+        MovieSyncScheduler.syncNow(getApplication())
+    }
+
+    fun loadMovieDetails(id: String) {
+        viewModelScope.launch {
+            try {
+                val movie = remote.getMovieDetails(id)
+
+                database.movieDao().upsert(
+                    movie.toMovieEntity()
+                )
+
+                _movieDetails.update {
+                    it + (id to movie)
+                }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                // Если нет интернета, остаются кешированные данные.
+            }
         }
     }
 

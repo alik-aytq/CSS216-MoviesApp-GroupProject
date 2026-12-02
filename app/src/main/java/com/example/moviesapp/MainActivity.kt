@@ -36,6 +36,15 @@ class MainActivity : ComponentActivity() {
             val sortByRating by moviesViewModel.sortByRating
                 .collectAsStateWithLifecycle()
 
+            val movieDetails by moviesViewModel.movieDetails
+                .collectAsStateWithLifecycle()
+
+            val watchStatuses by moviesViewModel.watchStatuses
+                .collectAsStateWithLifecycle()
+
+            val lastSyncedAt by moviesViewModel.lastSyncedAt
+                .collectAsStateWithLifecycle()
+
             MoviesAppTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -62,7 +71,16 @@ class MainActivity : ComponentActivity() {
                             onSortByRatingChange =
                                 moviesViewModel::setSortByRating,
                             apiStatus = uiState.status,
-                            onRetry = moviesViewModel::retry
+                            onRetry = moviesViewModel::retry,
+                            movieDetails = movieDetails,
+                            onDetailsRequested =
+                                moviesViewModel::loadMovieDetails,
+                            searchLoading = uiState.searchLoading,
+                            watchStatuses = watchStatuses,
+                            onWatchStatusChange =
+                                moviesViewModel::setWatchStatus,
+                            lastSyncedAt = lastSyncedAt,
+                            onSyncClick = moviesViewModel::syncNow
                         )
                     }
                 }

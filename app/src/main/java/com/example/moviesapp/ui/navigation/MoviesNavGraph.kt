@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.CheckCircle
+import com.example.moviesapp.ui.screens.watch.WatchStatusScreen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -31,6 +34,8 @@ import com.example.moviesapp.ui.state.ApiStatus
 private const val HOME = "home"
 private const val FAVORITES = "favorites"
 private const val DETAILS = "movie/{movieId}"
+private const val WATCHLIST = "watchlist"
+private const val WATCHED = "watched"
 
 @Composable
 fun MoviesNavGraph(
@@ -45,7 +50,14 @@ fun MoviesNavGraph(
     onNoteSave: (String, String) -> Unit,
     filteredMovies: List<MovieUiModel>,
     searchText: String,
-    onSearchTextChange: (String) -> Unit
+    onSearchTextChange: (String) -> Unit,
+    movieDetails: Map<String, MovieUiModel>,
+    onDetailsRequested: (String) -> Unit,
+    searchLoading: Boolean,
+    watchStatuses: Map<String, String>,
+    onWatchStatusChange: (String, String?) -> Unit,
+    lastSyncedAt: Long,
+    onSyncClick: () -> Unit
 ) {
     val navController = rememberNavController()
 
@@ -55,7 +67,12 @@ fun MoviesNavGraph(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (currentRoute == HOME || currentRoute == FAVORITES) {
+            if (
+                currentRoute == HOME ||
+                currentRoute == FAVORITES ||
+                currentRoute == WATCHLIST ||
+                currentRoute == WATCHED
+            ) {
                 NavigationBar {
                     NavigationBarItem(
                         selected = currentRoute == HOME,
@@ -90,6 +107,42 @@ fun MoviesNavGraph(
                         },
                         label = { Text("Favorites") }
                     )
+
+                    NavigationBarItem(
+                        selected = currentRoute == WATCHLIST,
+                        onClick = {
+                            navController.navigate(WATCHLIST) {
+                                launchSingleTop = true
+                            }
+                        },
+                        icon = {
+                            Icon(
+                                Icons.Filled.Bookmark,
+                                contentDescription = "Watchlist"
+                            )
+                        },
+                        label = {
+                            Text("Watchlist")
+                        }
+                    )
+
+                    NavigationBarItem(
+                        selected = currentRoute == WATCHED,
+                        onClick = {
+                            navController.navigate(WATCHED) {
+                                launchSingleTop = true
+                            }
+                        },
+                        icon = {
+                            Icon(
+                                Icons.Filled.CheckCircle,
+                                contentDescription = "Watched"
+                            )
+                        },
+                        label = {
+                            Text("Watched")
+                        }
+                    )
                 }
             }
         }
@@ -105,7 +158,12 @@ fun MoviesNavGraph(
                     favoriteIds = favoriteIds,
                     searchText = searchText,
                     onSearchTextChange = onSearchTextChange,
+                    searchLoading = searchLoading,
+                    lastSyncedAt = lastSyncedAt,
+                    onSyncClick = onSyncClick,
                     onMovieClick = { movieId ->
+                        onDetailsRequested(movieId)
+
                         navController.navigate(
                             "movie/${Uri.encode(movieId)}"
                         )
@@ -122,6 +180,42 @@ fun MoviesNavGraph(
                 FavoritesScreen(
                     movies = savedMovies,
                     onMovieClick = { movieId ->
+                        onDetailsRequested(movieId)
+
+                        navController.navigate(
+                            "movie/${Uri.encode(movieId)}"
+                        )
+                    },
+                    onFavoriteClick = onFavoriteClick
+                )
+            }
+
+            composable(WATCHLIST) {
+                WatchStatusScreen(
+                    title = "Want to Watch",
+                    movies = movies.filter {
+                        watchStatuses[it.id] == "WATCHLIST"
+                    },
+                    favoriteIds = favoriteIds,
+                    onMovieClick = { movieId ->
+                        onDetailsRequested(movieId)
+                        navController.navigate(
+                            "movie/${Uri.encode(movieId)}"
+                        )
+                    },
+                    onFavoriteClick = onFavoriteClick
+                )
+            }
+
+            composable(WATCHED) {
+                WatchStatusScreen(
+                    title = "Watched",
+                    movies = movies.filter {
+                        watchStatuses[it.id] == "WATCHED"
+                    },
+                    favoriteIds = favoriteIds,
+                    onMovieClick = { movieId ->
+                        onDetailsRequested(movieId)
                         navController.navigate(
                             "movie/${Uri.encode(movieId)}"
                         )
@@ -140,16 +234,26 @@ fun MoviesNavGraph(
             ) { entry ->
                 val movieId = entry.arguments?.getString("movieId")
 
-                val movie = movies.firstOrNull {
-                    it.id == movieId
-                } ?: savedMovies.firstOrNull {
-                    it.id == movieId
-                }?.toUiModel()
+                val movie = movieId?.let { movieDetails[it] }
+                    ?: movies.firstOrNull {
+                        it.id == movieId
+                    }
+                    ?: savedMovies.firstOrNull {
+                        it.id == movieId
+                    }?.toUiModel()
 
                 MovieDetailsScreen(
                     movie = movie,
                     isFavorite = movieId != null &&
                             movieId in favoriteIds,
+                    watchStatus = movieId?.let {
+                        watchStatuses[it]
+                    },
+                    onWatchStatusChange = { status ->
+                        movieId?.let { id ->
+                            onWatchStatusChange(id, status)
+                        }
+                    },
                     savedNote = savedMovies
                         .firstOrNull { it.id == movieId }
                         ?.note,

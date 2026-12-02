@@ -27,6 +27,8 @@ import androidx.compose.runtime.LaunchedEffect
 import com.example.moviesapp.ui.components.MovieCard
 import com.example.moviesapp.ui.model.MovieUiModel
 import com.example.moviesapp.ui.state.ApiStatus
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 fun HomeScreen(
@@ -34,6 +36,9 @@ fun HomeScreen(
     favoriteIds: Set<String>,
     searchText: String,
     onSearchTextChange: (String) -> Unit,
+    searchLoading: Boolean,
+    lastSyncedAt: Long,
+    onSyncClick: () -> Unit,
     onMovieClick: (String) -> Unit,
     onFavoriteClick: (String) -> Unit,
     sortByRating: Boolean,
@@ -69,6 +74,27 @@ fun HomeScreen(
             style = MaterialTheme.typography.headlineMedium
         )
 
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = if (lastSyncedAt == 0L) {
+                "Background sync has not completed yet"
+            } else {
+                "Last synced: " +
+                    DateFormat.getDateTimeInstance().format(
+                        Date(lastSyncedAt)
+                    )
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(onClick = onSyncClick) {
+            Text("Sync Now")
+        }
+
         Spacer(modifier = Modifier.height(16.dp))
 
         OutlinedTextField(
@@ -78,6 +104,16 @@ fun HomeScreen(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
+
+        if (searchLoading) {
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = "Searching TMDB...",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
 
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -148,7 +184,21 @@ fun HomeScreen(
                 )
             }
 
-            ApiStatus.Success -> {
+            ApiStatus.Success, ApiStatus.Offline -> {
+
+                if (apiStatus == ApiStatus.Offline) {
+                    Text(
+                        text = "Offline mode — showing saved movies",
+                        color = MaterialTheme.colorScheme.tertiary
+                    )
+
+                    Button(onClick = onRetry) {
+                        Text("Try Again")
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
                 Text(
                     text = "Movies (${displayMovies.size})",
                     style = MaterialTheme.typography.titleLarge
