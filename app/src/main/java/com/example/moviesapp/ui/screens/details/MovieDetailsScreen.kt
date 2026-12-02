@@ -2,6 +2,8 @@ package com.example.moviesapp.ui.screens.details
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +30,8 @@ import com.example.moviesapp.ui.model.MovieUiModel
 fun MovieDetailsScreen(
     movie: MovieUiModel?,
     isFavorite: Boolean,
+    watchStatus: String?,
+    onWatchStatusChange: (String?) -> Unit,
     savedNote: String?,
     onBack: ()->Unit,
     onFavoriteClick: () -> Unit,
@@ -95,6 +99,57 @@ fun MovieDetailsScreen(
                     "Add to favorites"
                 }
             )
+        }
+
+        Text(
+            text = "Watch Status",
+            style = MaterialTheme.typography.titleLarge
+        )
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(
+                onClick = {
+                    onWatchStatusChange(
+                        if (watchStatus == "WATCHLIST") {
+                            null
+                        } else {
+                            "WATCHLIST"
+                        }
+                    )
+                },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    if (watchStatus == "WATCHLIST") {
+                        "Remove Plan"
+                    } else {
+                        "Watchlist"
+                    }
+                )
+            }
+
+            OutlinedButton(
+                onClick = {
+                    onWatchStatusChange(
+                        if (watchStatus == "WATCHED") {
+                            null
+                        } else {
+                            "WATCHED"
+                        }
+                    )
+                },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    if (watchStatus == "WATCHED") {
+                        "Unmark"
+                    } else {
+                        "Watched"
+                    }
+                )
+            }
         }
 
         if (isFavorite) {

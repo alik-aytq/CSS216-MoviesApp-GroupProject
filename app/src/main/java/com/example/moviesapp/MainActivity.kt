@@ -39,6 +39,9 @@ class MainActivity : ComponentActivity() {
             val movieDetails by moviesViewModel.movieDetails
                 .collectAsStateWithLifecycle()
 
+            val watchStatuses by moviesViewModel.watchStatuses
+                .collectAsStateWithLifecycle()
+
             MoviesAppTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -69,7 +72,10 @@ class MainActivity : ComponentActivity() {
                             movieDetails = movieDetails,
                             onDetailsRequested =
                                 moviesViewModel::loadMovieDetails,
-                            searchLoading = uiState.searchLoading
+                            searchLoading = uiState.searchLoading,
+                            watchStatuses = watchStatuses,
+                            onWatchStatusChange =
+                                moviesViewModel::setWatchStatus
                         )
                     }
                 }
