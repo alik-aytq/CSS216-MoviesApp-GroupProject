@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.example.moviesapp.data.local.toMovieEntity
+import com.example.moviesapp.data.local.MovieWatchRepository
+import kotlinx.coroutines.flow.map
 
 class MoviesViewModel(
     application: Application
@@ -38,6 +40,20 @@ class MoviesViewModel(
 
     val uiState: StateFlow<MoviesUiState> =
         _uiState.asStateFlow()
+
+    private val watchRepository =
+        MovieWatchRepository(database)
+
+    val watchStatuses: StateFlow<Map<String, String>> =
+        watchRepository.statuses.map { records ->
+            records.associate {
+                it.movieId to it.status
+            }
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            emptyMap()
+        )
 
     val savedMovies: StateFlow<List<SavedMovie>> =
         local.saved.stateIn(
@@ -155,6 +171,27 @@ class MoviesViewModel(
     fun setDarkTheme(value: Boolean) {
         viewModelScope.launch {
             preferences.setDarkTheme(value)
+        }
+    }
+
+    fun setWatchStatus(
+        movieId: String,
+        status: String?
+    ) {
+        val movie =
+            _uiState.value.movies.firstOrNull {
+                it.id == movieId
+            }
+                ?: _uiState.value.searchResults
+                    ?.firstOrNull { it.id == movieId }
+                ?: _movieDetails.value[movieId]
+                ?: savedMovies.value.firstOrNull {
+                    it.id == movieId
+                }?.toUiModel()
+                ?: return
+
+        viewModelScope.launch {
+            watchRepository.setStatus(movie, status)
         }
     }
 }

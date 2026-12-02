@@ -10,15 +10,17 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [
         MovieEntity::class,
-        SavedMovieEntity::class
+        SavedMovieEntity::class,
+        MovieWatchStatusEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class MoviesDatabase : RoomDatabase() {
 
     abstract fun movieDao(): MovieDao
     abstract fun savedMovieDao(): SavedMovieDao
+    abstract fun watchStatusDao(): MovieWatchStatusDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -76,6 +78,24 @@ abstract class MoviesDatabase : RoomDatabase() {
                 db.execSQL("DROP TABLE old_saved_movies")
             }
         }
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+            CREATE TABLE IF NOT EXISTS movie_watch_status (
+                movieId TEXT NOT NULL PRIMARY KEY,
+                status TEXT NOT NULL,
+                updatedAt INTEGER NOT NULL,
+                FOREIGN KEY(movieId)
+                REFERENCES movies(id)
+                ON UPDATE NO ACTION
+                ON DELETE RESTRICT
+            )
+            """.trimIndent()
+                )
+            }
+        }
         @Volatile
         private var instance: MoviesDatabase? = null
 
@@ -86,7 +106,10 @@ abstract class MoviesDatabase : RoomDatabase() {
                     MoviesDatabase::class.java,
                     "movies.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(
+                        MIGRATION_1_2,
+                        MIGRATION_2_3
+                    )
                     .build()
                     .also { instance = it }
             }
