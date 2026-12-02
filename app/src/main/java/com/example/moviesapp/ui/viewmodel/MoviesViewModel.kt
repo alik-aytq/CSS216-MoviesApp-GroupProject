@@ -27,6 +27,8 @@ import com.example.moviesapp.data.local.toUiModel
 import com.example.moviesapp.ui.model.MovieUiModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import com.example.moviesapp.data.preferences.SyncPreferences
+import com.example.moviesapp.data.work.MovieSyncScheduler
 
 class MoviesViewModel(
     application: Application
@@ -39,6 +41,15 @@ class MoviesViewModel(
     private val local = SavedMovieRepository(database)
 
     private val preferences = ThemePreferences(application)
+
+    private val syncPreferences = SyncPreferences(application)
+
+    val lastSyncedAt: StateFlow<Long> =
+        syncPreferences.lastSyncedAt.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            0L
+        )
 
     private val _uiState = MutableStateFlow(MoviesUiState())
 
@@ -88,6 +99,8 @@ class MoviesViewModel(
         )
 
     init {
+        MovieSyncScheduler.schedule(application)
+
         viewModelScope.launch {
             database.movieDao().observeAll().collect { cached ->
                 _uiState.update { current ->
@@ -236,6 +249,10 @@ class MoviesViewModel(
                 }
             }
         }
+    }
+
+    fun syncNow() {
+        MovieSyncScheduler.syncNow(getApplication())
     }
 
     fun loadMovieDetails(id: String) {

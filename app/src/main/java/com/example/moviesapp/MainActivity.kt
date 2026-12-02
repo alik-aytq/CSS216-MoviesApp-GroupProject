@@ -42,6 +42,9 @@ class MainActivity : ComponentActivity() {
             val watchStatuses by moviesViewModel.watchStatuses
                 .collectAsStateWithLifecycle()
 
+            val lastSyncedAt by moviesViewModel.lastSyncedAt
+                .collectAsStateWithLifecycle()
+
             MoviesAppTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -75,7 +78,9 @@ class MainActivity : ComponentActivity() {
                             searchLoading = uiState.searchLoading,
                             watchStatuses = watchStatuses,
                             onWatchStatusChange =
-                                moviesViewModel::setWatchStatus
+                                moviesViewModel::setWatchStatus,
+                            lastSyncedAt = lastSyncedAt,
+                            onSyncClick = moviesViewModel::syncNow
                         )
                     }
                 }

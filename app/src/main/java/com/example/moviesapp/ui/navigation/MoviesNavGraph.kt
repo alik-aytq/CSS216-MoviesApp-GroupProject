@@ -55,7 +55,9 @@ fun MoviesNavGraph(
     onDetailsRequested: (String) -> Unit,
     searchLoading: Boolean,
     watchStatuses: Map<String, String>,
-    onWatchStatusChange: (String, String?) -> Unit
+    onWatchStatusChange: (String, String?) -> Unit,
+    lastSyncedAt: Long,
+    onSyncClick: () -> Unit
 ) {
     val navController = rememberNavController()
 
@@ -157,6 +159,8 @@ fun MoviesNavGraph(
                     searchText = searchText,
                     onSearchTextChange = onSearchTextChange,
                     searchLoading = searchLoading,
+                    lastSyncedAt = lastSyncedAt,
+                    onSyncClick = onSyncClick,
                     onMovieClick = { movieId ->
                         onDetailsRequested(movieId)
 
